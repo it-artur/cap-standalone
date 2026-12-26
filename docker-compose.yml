@@ -1,12 +1,15 @@
 services:
   cap:
-    image: tiago2/cap:latest
+    image: tiago2/cap:4.1.5
     container_name: cap-app
-    ports:
-      - "3500:3000"
+    expose:
+      - "3000"
     environment:
       ADMIN_KEY: ${ADMIN_KEY:?set ADMIN_KEY in Dokploy secrets}
-      REDIS_URL: redis://cap-valkey:6379
+      VALKEY_URL: ${REDIS_URL:?Set REDIS_URL}
+      ANALYTICS: redis
+    volumes:
+      - cap-data:/usr/src/app/data
     depends_on:
       valkey:
         condition: service_healthy
@@ -24,8 +27,8 @@ services:
     image: valkey/valkey:9-alpine
     container_name: cap-valkey
     volumes:
-      - valkey-data:/data
-    command: valkey-server --save 60 1 --loglevel warning --maxmemory-policy noeviction
+      - valkey-v4-data:/data
+    command: valkey-server --appendonly yes --appendfsync everysec --save 60 1 --loglevel warning --maxmemory-policy noeviction
     healthcheck:
       test: ["CMD", "valkey-cli", "ping"]
       interval: 5s
@@ -34,4 +37,5 @@ services:
     restart: unless-stopped
 
 volumes:
-  valkey-data:
+  valkey-v4-data:
+  cap-data:
